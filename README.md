@@ -1,7 +1,7 @@
 ## What is Njirani 
 Njirani is a  hyperlocal neighbourhood services platform that connects members of an estate or a 
 gated community with trusted local service providers - plumbers, electricians,cleaners,
-house helps,painters, movers and more - all within their immediate area of residence.
+house helps,painters, movers and more - all within their immediate area of residence/community.
 
 ## The problem it solves 
 Right now when a pipe bursts or a sink leaks at 9am or a light fitting stops working most kenyans do the 
