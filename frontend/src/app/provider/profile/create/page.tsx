@@ -3,6 +3,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { FormField } from "@/components/ui/FormField";
@@ -30,6 +31,7 @@ function getErrorMessage(result: ApiResult, fallback: string) {
 
 export default function CreateProviderProfilePage() {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const router = useRouter();
   const [categoryId, setCategoryId] = useState("");
   const [bio, setBio] = useState("");
   const [serviceRadiusKm, setServiceRadiusKm] = useState("5");
@@ -117,7 +119,7 @@ export default function CreateProviderProfilePage() {
       return;
     }
 
-    setSubmitting(true);
+    router.replace("/provider/dashboard");
 
     try {
       const response = await fetch("/api/providers/profile", {
@@ -177,28 +179,6 @@ export default function CreateProviderProfilePage() {
         </div>
 
         <Card>
-          {created ? (
-            <div className="space-y-5">
-              <div
-                role="status"
-                className="rounded-lg border border-green-200 bg-green-50 p-4 text-green-900"
-              >
-                <h2 className="font-heading text-xl font-semibold">
-                  Profile created successfully
-                </h2>
-                <p className="mt-2 text-sm">
-                  Your provider profile has been saved.
-                </p>
-              </div>
-
-              <Link
-                href="/"
-                className="inline-flex font-semibold text-brand-600 hover:underline"
-              >
-                Return to home
-              </Link>
-            </div>
-          ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
               {pageError && (
                 <div
@@ -318,7 +298,7 @@ export default function CreateProviderProfilePage() {
                 {submitting ? "Creating profile..." : "Create profile"}
               </Button>
             </form>
-          )}
+ 
         </Card>
 
         <p className="mt-6 text-center text-sm text-surface-muted-text">

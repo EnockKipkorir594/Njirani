@@ -532,16 +532,51 @@ describe('GET /api/v1/providers/list', () => {
         totalPages: expect.any(Number)
       })
     })
+
+    it.each([
+        ['malformed integer', '2abc'],
+        ['zero', '0'],
+        ['negative integer', '-1'],
+        ['decimal', '1.5'],
+        ['unsafe integer', '9007199254740992'],
+      ])('returns 400 when page is a %s', async (_description, page) => {
+        const response = await request(app)
+          .get('/api/v1/providers/list')
+          .query({ page });
   
-    it('filters by category slug', async () => {
-      const response = await request(app)
-        .get('/api/v1/providers/list')
-        .query({ categorySlug: 'plumbing' })
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+      });
   
-      expect(response.status).toBe(200)
-      expect(response.body.data.length).toBeGreaterThan(0)
-      expect(response.body.data[0].category.slug).toBe('plumbing')
-    })
+      it.each([
+        ['malformed integer', '10abc'],
+        ['zero', '0'],
+        ['negative integer', '-1'],
+        ['decimal', '1.5'],
+        ['above the maximum', '51'],
+      ])('returns 400 when limit is %s', async (_description, limit) => {
+        const response = await request(app)
+          .get('/api/v1/providers/list')
+          .query({ limit });
+  
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+      });
+  
+      it('uses default pagination when page and limit are omitted', async () => {
+        const response = await request(app)
+          .get('/api/v1/providers/list');
+  
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+  
+        expect(response.body.meta).toMatchObject({
+          page: 1,
+          limit: 20,
+          total: expect.any(Number),
+          totalPages: expect.any(Number),
+        });
+      });
   
     it('filters by search query on bio', async () => {
       const response = await request(app)
@@ -564,6 +599,162 @@ describe('GET /api/v1/providers/list', () => {
     })
 
   })
+
+  describe('sorting and pagination', () => {
+    let sortingCategorySlug: string;
+
+    const sortingProviderIds: Record<string, string> = {};
+
+    const sortingFixtures = [
+      {
+        key: 'A',
+        rating: 4.8,
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+      {
+        key: 'B',
+        rating: 4.2,
+        createdAt: new Date('2026-01-03T10:00:00.000Z'),
+      },
+      {
+        key: 'C',
+        rating: 4.2,
+        createdAt: new Date('2026-01-03T10:00:00.000Z'),
+      },
+    ];
+
+    beforeAll(async () => {
+      const category = await prisma.serviceCategory.create({
+        data: {
+          name: 'Sorting Test Category',
+          slug: `sorting-test-${Date.now()}`,
+          icon: 'wrench',
+        },
+      });
+
+      sortingCategorySlug = category.slug;
+
+      for (const fixture of sortingFixtures) {
+        const user = await prisma.user.create({
+          data: {
+            name: `Sorting Provider ${fixture.key}`,
+            email: `sorting-${fixture.key}-${Date.now()}@test.njirani`,
+            phone: `+254744${String(Date.now()).slice(-5)}${fixture.key === 'A' ? '1' : fixture.key === 'B' ? '2' : '3'}`,
+            passwordHash: 'test-hash',
+            role: 'PROVIDER',
+          },
+        });
+
+        const profile = await prisma.providerProfile.create({
+          data: {
+            userId: user.id,
+            categoryId: category.id,
+            bio: `Sorting test provider ${fixture.key}`,
+            ratingCached: fixture.rating,
+            createdAt: fixture.createdAt,
+          },
+        });
+
+        sortingProviderIds[fixture.key] = profile.id;
+      }
+    });
+
+    afterAll(async () => {
+      const ids = Object.values(sortingProviderIds);
+
+      await prisma.providerProfile.deleteMany({
+        where: { id: { in: ids } },
+      });
+
+      await prisma.user.deleteMany({
+        where: {
+          providerProfile: {
+            id: { in: ids },
+          },
+        },
+      });
+
+      await prisma.serviceCategory.deleteMany({
+        where: { slug: sortingCategorySlug },
+      });
+    });
+
+    it('sorts providers by newest and uses id as the tie-breaker', async () => {
+      const response = await request(app)
+        .get('/api/v1/providers/list')
+        .query({
+          categorySlug: sortingCategorySlug,
+          sortBy: 'newest',
+        });
+
+      expect(response.status).toBe(200);
+
+      const returnedIds = response.body.data.map(
+        (provider: { id: string }) => provider.id,
+      );
+
+      const expectedTieOrder = [
+        sortingProviderIds.B,
+        sortingProviderIds.C,
+      ].sort();
+
+      expect(returnedIds).toEqual([
+        ...expectedTieOrder,
+        sortingProviderIds.A,
+      ]);
+    });
+
+    it('sorts providers by highest rating and uses id as the tie-breaker', async () => {
+      const response = await request(app)
+        .get('/api/v1/providers/list')
+        .query({
+          categorySlug: sortingCategorySlug,
+          sortBy: 'rating',
+        });
+
+      expect(response.status).toBe(200);
+
+      const returnedIds = response.body.data.map(
+        (provider: { id: string }) => provider.id,
+      );
+
+      const expectedTieOrder = [
+        sortingProviderIds.B,
+        sortingProviderIds.C,
+      ].sort();
+
+      expect(returnedIds).toEqual([
+        sortingProviderIds.A,
+        ...expectedTieOrder,
+      ]);
+    });
+
+    it('paginates correctly after applying newest sorting', async () => {
+      const response = await request(app)
+        .get('/api/v1/providers/list')
+        .query({
+          categorySlug: sortingCategorySlug,
+          sortBy: 'newest',
+          page: '2',
+          limit: '2',
+        });
+
+      expect(response.status).toBe(200);
+
+      expect(response.body.data).toHaveLength(1);
+      expect(response.body.data[0].id).toBe(
+        sortingProviderIds.A,
+      );
+
+      expect(response.body.meta).toMatchObject({
+        page: 2,
+        limit: 2,
+        total: 3,
+        totalPages: 2,
+      });
+    });
+  });
+
 
   describe('GET /api/v1/providers/list - geospatial filtering', () => {
     let geospatialCategoryId: string;

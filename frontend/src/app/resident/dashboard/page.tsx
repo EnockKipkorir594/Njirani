@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUserResult } from "@/lib/auth";
 import { Card } from "@/components/ui/Card";
 import ResidentBookings from "./ResidentBookings";
+import ProviderDiscovery from "@/components/providers/ProviderDiscovery";
 
 export default async function ResidentDashboardPage() {
   const result = await getCurrentUserResult();
@@ -61,24 +62,7 @@ export default async function ResidentDashboardPage() {
           </p>
         </section>
 
-        <section>
-          <Card variant="elevated">
-            <div className="space-y-3">
-              <h2 className="font-heading text-xl font-bold text-foreground">
-                Find a service provider
-              </h2>
-
-              <p className="text-sm text-surface-muted-text">
-                Discover professionals who can help with
-                services around your home.
-              </p>
-
-              <p className="text-sm font-semibold text-brand-600">
-                Provider discovery is coming in the next stage.
-              </p>
-            </div>
-          </Card>
-        </section>
+        <ProviderDiscovery />
 
         <Suspense fallback={
           <Card>

@@ -405,10 +405,18 @@ async function queryProviderProfiles(
     // ---------------------------------------------------------
     // 6. NORMAL SORTING
     // ---------------------------------------------------------
-    const orderBy =
+
+    const orderBy: Prisma.ProviderProfileOrderByWithRelationInput[] =
         filters.sortBy === 'rating'
-            ? { ratingCached: 'desc' as const }
-            : { createdAt: 'desc' as const };
+            ? [
+                  { ratingCached: 'desc' },
+                  { id: 'asc' },
+              ]
+            : [
+                  { createdAt: 'desc' },
+                  { id: 'asc' },
+              ];
+
 
     const [profiles, total] = await Promise.all([
         prisma.providerProfile.findMany({
