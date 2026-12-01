@@ -27,23 +27,39 @@ export type ProviderInput = z.infer<typeof providerSchema>;
 
 
 // NEW: List query schema
+
+const positiveIntegerQuery = z
+  .string()
+  .regex(/^[1-9]\d*$/, 'Must be a positive integer')
+  .transform(Number)
+  .pipe(
+    z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+  );
+
+const limitQuery = z
+  .string()
+  .regex(/^[1-9]\d*$/, 'Must be a positive integer')
+  .transform(Number)
+  .pipe(
+    z.number().int().min(1).max(50),
+  );
+
+// Provider discovery query schema
 export const listProvidersQuerySchema = z
   .object({
     categoryId: z.string().uuid().optional(),
 
     categorySlug: z.string().optional(),
 
-    search: z.string().optional(),
+    search: z.string().max(100).optional(),
 
-    page: z
-      .string()
+    page: positiveIntegerQuery
       .optional()
-      .transform((v) => (v ? parseInt(v, 10) : 1)),
+      .transform((value) => value ?? 1),
 
-    limit: z
-      .string()
+    limit: limitQuery
       .optional()
-      .transform((v) => (v ? parseInt(v, 10) : 20)),
+      .transform((value) => value ?? 20),
 
     sortBy: z
       .enum(['rating', 'newest', 'distance'])
@@ -60,7 +76,7 @@ export const listProvidersQuerySchema = z
           .number()
           .min(-90, 'Latitude must be at least -90 degrees')
           .max(90, 'Latitude must be at most 90 degrees')
-          .optional()
+          .optional(),
       ),
 
     lng: z
@@ -72,7 +88,7 @@ export const listProvidersQuerySchema = z
           .number()
           .min(-180, 'Longitude must be at least -180 degrees')
           .max(180, 'Longitude must be at most 180 degrees')
-          .optional()
+          .optional(),
       ),
 
     radiusKm: z
@@ -83,7 +99,7 @@ export const listProvidersQuerySchema = z
         z
           .number()
           .min(1, 'Minimum search radius is 1km')
-          .max(25, 'Maximum search radius is 25km')
+          .max(25, 'Maximum search radius is 25km'),
       ),
   })
   .superRefine((data, ctx) => {
@@ -104,11 +120,11 @@ export const listProvidersQuerySchema = z
         path: ['sortBy'],
         message: 'Latitude and longitude are required when sorting by distance',
       });
-
     }
   });
-  
+
 export type ListProvidersQuery = z.infer<typeof listProvidersQuerySchema>;
+
     
 
 export const updateProviderSchema = z.object({
