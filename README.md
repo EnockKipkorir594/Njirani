@@ -10,7 +10,7 @@ Then they wait sometimes they get five recommendations, sometimes they get zero 
 They call numbers that don't that don't pickup, negotiate prices blindly,get overcharged or ghosted and have no wa 
 of knowing if the person showing up at their is reliable or trusted or not.
 
-There is no system, no accountability.No record of who did good work and who didn't.Just a 
+There is no system, no accountability.No record of who did good work and who unsatisfactory work.Just a 
 word of mouth in a group chat and hope.
 
 Njirani replaces that chaos with a platform that is fast, transparent, and trustworthy for residents and service providers.
