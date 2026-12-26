@@ -1,5 +1,5 @@
 ## What is Njirani 
-Njirani is a  hyperlocal neighbourhood services platform that connects members of an estate or 
+Njirani is a  hyperlocal neighbourhood services platform that connects members of an estate o
 gated community with trusted local service providers - plumbers, electricians,cleaners,
 house helps,painters, or movers and more - all within their immediate area of residence/community.
 
